@@ -5,21 +5,23 @@ const T = {
     nav_popular:     'Popular',
     nav_schedule:    'Schedule a Meeting',
     badge:           'AI-powered by PCB',
-    hero_line1:      "Building Tomorrow's",
-    hero_line2:      'Products, Today.',
+    hero_line1:      'Developing Intelligent Products',
+    hero_line2:      'That Shape the Future.',
     hero_sub:        'From idea to market-ready — ask PCB anything about MAKE IT, our projects, our team, and how we can help you build.',
     hero_btn1:       'Talk to PCB',
     hero_btn2:       'Schedule a Meeting',
     section_ai:      'AI ASSISTANT',
     chat_tag:        'MAKE IT Assistant',
     chat_status:     'Online — always ready',
-    chat_disclaimer: 'PCB uses your company document to answer. Keep it updated for best results.',
+    chat_disclaimer: '',
     input_placeholder: 'Ask PCB about MAKE IT…',
     trending:        'TRENDING',
     questions_title: 'Most Asked Questions',
     questions_sub:   'Real questions from visitors — click to ask PCB instantly.',
     footer_cta:      'Schedule a Meeting with Our Team',
-    footer_copy:     '© 2026 MAKE IT Product R&D. Powered by PCB.',
+    footer_copy:     '© 2026 MAKE IT Product R&D',
+    tell_me_more:    'Tell me more',
+    tell_me_more_q:  'Tell me more details about that.',
     modal_title:     'Schedule a Meeting',
     label_name:      'Your Name',
     label_email:     'Email',
@@ -63,21 +65,23 @@ const T = {
     nav_popular:     'Popular',
     nav_schedule:    'Agendar Reunião',
     badge:           'Assistente AI — PCB',
-    hero_line1:      'Construindo os Produtos',
-    hero_line2:      'de Amanhã, Hoje.',
+    hero_line1:      'Desenvolvendo Produtos Inteligentes',
+    hero_line2:      'que Moldam o Futuro.',
     hero_sub:        'Da ideia ao mercado — faz qualquer pergunta ao PCB sobre a MAKE IT, os nossos projetos, a equipa e como te podemos ajudar.',
     hero_btn1:       'Falar com PCB',
     hero_btn2:       'Agendar Reunião',
     section_ai:      'ASSISTENTE AI',
     chat_tag:        'Assistente MAKE IT',
     chat_status:     'Online — sempre disponível',
-    chat_disclaimer: 'O PCB usa o documento da empresa para responder. Mantém-no atualizado para melhores resultados.',
+    chat_disclaimer: '',
     input_placeholder: 'Pergunta ao PCB sobre a MAKE IT…',
     trending:        'EM DESTAQUE',
     questions_title: 'Perguntas Mais Frequentes',
     questions_sub:   'Perguntas reais de visitantes — clica para perguntar ao PCB imediatamente.',
     footer_cta:      'Agendar Reunião com a Nossa Equipa',
-    footer_copy:     '© 2026 MAKE IT Product R&D. Com tecnologia PCB.',
+    footer_copy:     '© 2026 MAKE IT Product R&D',
+    tell_me_more:    'Saber mais',
+    tell_me_more_q:  'Conta-me mais detalhes sobre isso.',
     modal_title:     'Agendar Reunião',
     label_name:      'O Teu Nome',
     label_email:     'Email',
@@ -263,6 +267,53 @@ async function evaluateSession() {
   scrollToBottom();
 }
 
+/* ── WhatsApp-style multi-bubble display ────────────────────────────────────── */
+function buildAIBubbleHTML(text) {
+  const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return `
+    <div class="message-avatar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="14" height="14">
+        <rect x="2" y="6" width="20" height="12" rx="2"/><path d="M8 6V4M12 6V3M16 6V4M8 18v2M12 18v3M16 18v2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h2M16 12h2"/>
+      </svg>
+    </div>
+    <div class="message-bubble">
+      <div class="message-content">${renderMarkdown(text)}</div>
+      <div class="message-time">${now}</div>
+    </div>`;
+}
+
+async function showDelayedAIBubble(text) {
+  typingEl.style.display = 'flex';
+  scrollToBottom();
+  // Delay proportional to length (min 500ms, max 1600ms) — feels natural
+  const delay = Math.min(1600, Math.max(500, text.length * 14));
+  await new Promise((r) => setTimeout(r, delay));
+  typingEl.style.display = 'none';
+  const wrap = document.createElement('div');
+  wrap.classList.add('message', 'message-ai');
+  wrap.innerHTML = buildAIBubbleHTML(text);
+  messagesEl.appendChild(wrap);
+  scrollToBottom();
+}
+
+function appendTellMeMoreBtn() {
+  const t = T[currentLang];
+  const wrapper = document.createElement('div');
+  wrapper.className = 'tell-more-wrapper';
+  wrapper.innerHTML = `
+    <button class="tell-more-btn" onclick="handleTellMeMore(this)">
+      ${t.tell_me_more}
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+    </button>`;
+  messagesEl.appendChild(wrapper);
+  scrollToBottom();
+}
+
+function handleTellMeMore(btn) {
+  btn.closest('.tell-more-wrapper').remove();
+  sendMessage(T[currentLang].tell_me_more_q);
+}
+
 /* ── Markdown-lite renderer ─────────────────────────────────────────────────── */
 function renderMarkdown(text) {
   return text
@@ -398,18 +449,17 @@ async function sendMessage(overrideText) {
           if (parsed.text) {
             fullResponse += parsed.text;
 
-            // Detect schedule form trigger from AI
+            // Schedule form trigger
             if (fullResponse.includes('{"action":"show_schedule_form"}')) {
-              typingEl.style.display = 'none';
               const cleanResponse = fullResponse.replace('{"action":"show_schedule_form"}', '').trim();
-              bubbleContent.innerHTML = cleanResponse
-                ? renderMarkdown(cleanResponse)
-                : t.schedule_trigger;
+              bubbleContent.innerHTML = cleanResponse ? renderMarkdown(cleanResponse) : t.schedule_trigger;
               setTimeout(() => openScheduleModal(), 600);
               break;
             }
 
-            bubbleContent.innerHTML = renderMarkdown(fullResponse);
+            // Live preview: hide [SPLIT]/[+] markers so streaming looks clean
+            const preview = fullResponse.replace(/\[SPLIT\]/g, ' ').replace(/\[\+\]\s*$/, '');
+            bubbleContent.innerHTML = renderMarkdown(preview);
             scrollToBottom();
           }
         } catch { /* ignore SSE parse errors */ }
@@ -424,8 +474,26 @@ async function sendMessage(overrideText) {
     console.error(err);
   }
 
+  // ── Post-stream: split into WhatsApp-style bubbles ─────────────────────────
   if (fullResponse && !fullResponse.includes('{"action":"show_schedule_form"}')) {
-    conversationHistory.push({ role: 'assistant', content: fullResponse });
+    const hasTellMore = fullResponse.includes('[+]');
+    const clean       = fullResponse.replace(/\[\+\]/g, '').trim();
+    const parts       = clean.split('[SPLIT]').map((p) => p.trim()).filter((p) => p);
+
+    // Update first bubble with cleaned first part
+    bubbleContent.innerHTML = renderMarkdown(parts[0]);
+    scrollToBottom();
+
+    // Display subsequent parts as separate bubbles with typing delays
+    for (let i = 1; i < parts.length; i++) {
+      await showDelayedAIBubble(parts[i]);
+    }
+
+    // Show "Tell me more" button if AI flagged more detail available
+    if (hasTellMore) appendTellMeMoreBtn();
+
+    // Store clean response in history (markers stripped, splits joined)
+    conversationHistory.push({ role: 'assistant', content: clean.replace(/\[SPLIT\]/g, ' ') });
   } else if (fullResponse) {
     conversationHistory.push({ role: 'assistant', content: T[currentLang].schedule_trigger });
   }
@@ -496,8 +564,9 @@ async function loadQuestions() {
       return;
     }
 
+    // Use data-q attribute — avoids JSON double-quote quoting bug in onclick HTML
     questionsGrid.innerHTML = data.questions.map((q, i) => `
-      <div class="question-card" onclick="askQuestion(${JSON.stringify(q.text)})" style="animation-delay:${i * 0.07}s">
+      <div class="question-card" data-q="${escapeHtml(q.text)}" style="animation-delay:${i * 0.07}s">
         <div class="q-icon">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"/>
@@ -518,13 +587,20 @@ async function loadQuestions() {
 }
 
 function askQuestion(text) {
-  inputEl.value = text;
   document.getElementById('chat').scrollIntoView({ behavior: 'smooth' });
   setTimeout(() => {
+    inputEl.value = text;
+    updateWordCounter(text);
     inputEl.focus();
-    sendMessage();
-  }, 500);
+    sendMessage(text);  // pass directly — avoids any timing dependency on inputEl.value
+  }, 400);
 }
+
+// Delegated click handler for question cards (avoids onclick quoting bugs)
+questionsGrid.addEventListener('click', (e) => {
+  const card = e.target.closest('[data-q]');
+  if (card) askQuestion(card.dataset.q);
+});
 
 /* ── Schedule modal ─────────────────────────────────────────────────────────── */
 function openScheduleModal() {

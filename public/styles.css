@@ -416,6 +416,21 @@ body {
 .word-counter.warning { color: #f59e0b; }
 .word-counter.danger  { color: #f87171; }
 
+/* Tell me more button */
+.tell-more-wrapper {
+  display: flex; padding: 4px 0 4px 40px;
+  animation: msgFadeIn .3s ease;
+}
+.tell-more-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--red-dim); border: 1px solid var(--red-glow);
+  color: var(--red); border-radius: 100px;
+  padding: 6px 14px; font-size: 12px; font-weight: 600;
+  cursor: pointer; transition: background .2s, box-shadow .2s;
+  font-family: var(--font);
+}
+.tell-more-btn:hover { background: rgba(227,30,36,.25); box-shadow: 0 0 12px var(--red-glow); }
+
 /* Session ended overlay */
 .session-ended-overlay {
   padding: 28px 24px;
@@ -665,19 +680,40 @@ input[type="date"].form-input { color-scheme: dark; }
 
 /* ── RESPONSIVE ───────────────────────────────────────────────────────────── */
 @media (max-width: 700px) {
+  /* Header */
   .nav-link { display: none; }
-  .form-row { grid-template-columns: 1fr; }
-  .fab span { display: none; }
-  .fab { padding: 14px; border-radius: 50%; bottom: 20px; right: 20px; }
+  .header-inner { padding: 0 16px; }
+  .logo-sub { display: none; }
 
-  /* Collapse hero so chat is visible in the first viewport after QR scan */
+  /* Hero — ultra-compact so chat is visible right away */
   .hero {
-    padding: 80px 20px 24px; /* 64px header + 16px breathing room */
+    padding: 74px 16px 16px;
     margin-bottom: 0;
+    text-align: left;
   }
   .hero-badge   { display: none; }
-  .hero-title   { font-size: 26px; letter-spacing: -1px; margin-bottom: 8px; }
+  .hero-title   { font-size: 22px; letter-spacing: -.5px; margin-bottom: 0; line-height: 1.2; }
   .hero-sub     { display: none; }
   .hero-actions { display: none; }
-  .chat-section { padding-top: 16px; }
+
+  /* Chat */
+  .chat-section { padding: 12px 0 60px; }
+  .chat-wrapper { padding: 0; }
+  .chat-card    { border-radius: 0; border-left: none; border-right: none; }
+  .chat-messages { min-height: 300px; max-height: calc(100dvh - 280px); padding: 16px; gap: 14px; }
+  .chat-header  { padding: 12px 16px; }
+  .chat-input-area { padding: 10px 16px 14px; }
+  .message-content { font-size: 13px; padding: 10px 13px; }
+
+  /* Questions */
+  .questions-section { padding: 32px 16px 60px; text-align: left; }
+  .questions-grid { grid-template-columns: 1fr; gap: 10px; }
+  .section-title { font-size: 20px; }
+
+  /* Modal */
+  .form-row { grid-template-columns: 1fr; }
+  .modal-card { border-radius: var(--radius); }
+
+  /* Footer */
+  .footer { padding: 28px 16px; }
 }
