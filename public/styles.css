@@ -386,8 +386,58 @@ body {
   transform: scale(1.05);
 }
 .chat-send-btn:disabled { background: var(--gray-700); cursor: not-allowed; transform: none; box-shadow: none; }
+/* Session counter badge */
+.session-counter {
+  font-size: 11px; font-weight: 700; letter-spacing: 0.5px;
+  color: var(--gray-500); background: var(--bg4);
+  border: 1px solid var(--border2); border-radius: 100px;
+  padding: 4px 10px; font-family: var(--mono);
+  transition: color .25s, border-color .25s, background .25s;
+  white-space: nowrap;
+}
+.session-counter.warning  { color: #f59e0b; border-color: rgba(245,158,11,.35); }
+.session-counter.extended { color: var(--red); border-color: var(--red-glow); background: var(--red-dim); }
+
+/* Meta bar below input */
+.chat-meta-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-top: 10px; gap: 8px;
+}
 .chat-disclaimer {
-  font-size: 11px; color: var(--gray-700); margin-top: 10px; text-align: center;
+  font-size: 11px; color: var(--gray-700); flex: 1;
+}
+
+/* Word counter */
+.word-counter {
+  font-size: 11px; font-family: var(--mono); font-weight: 600;
+  color: var(--gray-700); white-space: nowrap;
+  transition: color .2s;
+}
+.word-counter.warning { color: #f59e0b; }
+.word-counter.danger  { color: #f87171; }
+
+/* Session ended overlay */
+.session-ended-overlay {
+  padding: 28px 24px;
+  border-top: 1px solid var(--border);
+  background: var(--bg3);
+  text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  animation: fadeInUp .4s ease;
+}
+.session-ended-icon {
+  width: 52px; height: 52px; border-radius: 50%;
+  background: var(--red-dim); border: 1px solid var(--red-glow);
+  color: var(--red);
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 4px;
+}
+.session-ended-overlay h4 {
+  font-size: 16px; font-weight: 700; color: var(--white);
+}
+.session-ended-overlay p {
+  font-size: 13px; color: var(--gray-500);
+  max-width: 380px; line-height: 1.5; margin-bottom: 4px;
 }
 
 /* ── POPULAR QUESTIONS ────────────────────────────────────────────────────── */

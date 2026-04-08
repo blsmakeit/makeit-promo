@@ -48,7 +48,15 @@ const T = {
     err_connect:     "Sorry, I couldn't connect. Please try again.",
     err_schedule:    'Something went wrong. Please try again.',
     err_connection:  'Failed to send request. Please check your connection.',
-    lang_instruction: '',  // no instruction needed — default is English
+    err_word_limit:  'Your message exceeds 100 words. Please shorten it.',
+    lang_instruction: '',
+    // Session UI
+    session_label:        (n, max) => `${n} / ${max}`,
+    session_evaluating:   'Evaluating conversation…',
+    session_extended_msg: "Great questions! I'm extending our conversation — you can ask up to 40 questions total. Keep going! 🚀",
+    session_end_msg:      "We've reached the end of our session (20 questions). I hope I was helpful! Feel free to schedule a meeting with the MAKE IT team to continue the conversation. 👋",
+    session_ended_title:  'Session ended',
+    session_ended_sub:    "You've reached the question limit for this session. Want to continue the conversation in person?",
   },
   pt: {
     nav_ask:         'Falar com PCB',
@@ -98,14 +106,28 @@ const T = {
     err_connect:     'Desculpa, não consegui ligar. Por favor tenta novamente.',
     err_schedule:    'Algo correu mal. Por favor tenta novamente.',
     err_connection:  'Falha ao enviar. Por favor verifica a tua ligação.',
+    err_word_limit:  'A tua mensagem excede 100 palavras. Por favor encurta-a.',
     lang_instruction: 'IMPORTANT: Always respond in European Portuguese (Portugal). Never switch to English.',
+    // Session UI
+    session_label:        (n, max) => `${n} / ${max}`,
+    session_evaluating:   'A avaliar a conversa…',
+    session_extended_msg: 'Ótimas perguntas! Estou a prolongar a nossa conversa — podes fazer até 40 perguntas no total. Continua! 🚀',
+    session_end_msg:      'Chegámos ao fim da nossa sessão (20 perguntas). Espero ter sido útil! Podes sempre agendar uma reunião com a equipa MAKE IT para continuarmos a conversa. 👋',
+    session_ended_title:  'Sessão terminada',
+    session_ended_sub:    'Atingiste o limite de perguntas desta sessão. Queres continuar a conversa pessoalmente?',
   },
 };
 
 /* ── State ─────────────────────────────────────────────────────────────────── */
-let currentLang = localStorage.getItem('lang') || 'en';
+let currentLang       = localStorage.getItem('lang') || 'en';
 let conversationHistory = [];
-let isStreaming = false;
+let isStreaming        = false;
+
+// Session limits
+let questionCount     = 0;   // number of user questions sent this session
+let sessionLimit      = 20;  // starts at 20, can extend to 40
+let sessionEnded      = false;
+let sessionExtended   = false;
 
 /* ── DOM helpers ────────────────────────────────────────────────────────────── */
 const $ = (id) => document.getElementById(id);
@@ -114,6 +136,8 @@ const inputEl       = $('chat-input');
 const sendBtn       = $('send-btn');
 const typingEl      = $('typing-indicator');
 const questionsGrid = $('questions-grid');
+const sessionCounterEl = $('session-counter');
+const wordCounterEl    = $('word-counter');
 
 /* ── Language system ────────────────────────────────────────────────────────── */
 function setLanguage(lang) {
@@ -146,8 +170,97 @@ function applyLanguage(lang) {
   $('lang-pt').classList.toggle('active', lang === 'pt');
   $('lang-en').classList.toggle('active', lang === 'en');
 
+  // Update session counter with new language
+  updateSessionCounter();
+
+  // Update session-ended overlay text if visible
+  if (sessionEnded) {
+    const endTitle = $('session-ended-title');
+    const endSub   = $('session-ended-sub');
+    if (endTitle) endTitle.textContent = T[lang].session_ended_title;
+    if (endSub)   endSub.textContent   = T[lang].session_ended_sub;
+  }
+
   // Reload question cards to update "asked/perguntado" label
   loadQuestions();
+}
+
+/* ── Word counter ───────────────────────────────────────────────────────────── */
+function countWords(text) {
+  return text.trim().split(/\s+/).filter((w) => w.length > 0).length;
+}
+
+function updateWordCounter(text) {
+  const count = countWords(text || '');
+  wordCounterEl.textContent = `${count} / 100`;
+  wordCounterEl.className = 'word-counter' + (count > 100 ? ' danger' : count >= 80 ? ' warning' : '');
+}
+
+/* ── Session counter ────────────────────────────────────────────────────────── */
+function updateSessionCounter() {
+  const t = T[currentLang];
+  sessionCounterEl.textContent = t.session_label(questionCount, sessionLimit);
+  const ratio = questionCount / sessionLimit;
+  sessionCounterEl.className = 'session-counter'
+    + (sessionExtended ? ' extended' : ratio >= 0.8 ? ' warning' : '');
+}
+
+/* ── End session ────────────────────────────────────────────────────────────── */
+function endSession() {
+  const t = T[currentLang];
+  sessionEnded = true;
+
+  // Lock input area
+  const inputArea = $('chat-input-area');
+  if (inputArea) inputArea.style.display = 'none';
+
+  // Show overlay
+  const overlay = $('session-ended-overlay');
+  if (overlay) {
+    $('session-ended-title').textContent = t.session_ended_title;
+    $('session-ended-sub').textContent   = t.session_ended_sub;
+    overlay.style.display = '';
+  }
+}
+
+/* ── Evaluate session after 20 questions ────────────────────────────────────── */
+async function evaluateSession() {
+  const t = T[currentLang];
+
+  // Show evaluating message in chat
+  const evalMsg = appendMessage('assistant', '');
+  const evalBubble = evalMsg.querySelector('#streaming-bubble');
+  evalBubble.innerHTML = `<em style="color:var(--gray-500)">${t.session_evaluating}</em>`;
+
+  try {
+    const res  = await fetch('/api/evaluate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ history: conversationHistory }),
+    });
+    const data = await res.json();
+
+    if (data.extend) {
+      // 80%+ relevant → extend to 40
+      sessionLimit    = 40;
+      sessionExtended = true;
+      updateSessionCounter();
+      evalBubble.innerHTML = renderMarkdown(t.session_extended_msg);
+    } else {
+      // < 80% relevant → end session
+      evalBubble.innerHTML = renderMarkdown(t.session_end_msg);
+      scrollToBottom();
+      setTimeout(() => endSession(), 1200);
+    }
+  } catch {
+    // On error, extend by default
+    sessionLimit    = 40;
+    sessionExtended = true;
+    updateSessionCounter();
+    evalBubble.innerHTML = renderMarkdown(t.session_extended_msg);
+  }
+
+  scrollToBottom();
 }
 
 /* ── Markdown-lite renderer ─────────────────────────────────────────────────── */
@@ -208,11 +321,29 @@ function scrollToBottom() {
 async function sendMessage(overrideText) {
   const t = T[currentLang];
   const text = (overrideText || inputEl.value).trim();
-  if (!text || isStreaming) return;
+  if (!text || isStreaming || sessionEnded) return;
+
+  // Word limit check (client-side, server also validates)
+  if (countWords(text) > 100) {
+    inputEl.style.borderColor = 'var(--red)';
+    setTimeout(() => inputEl.style.borderColor = '', 1500);
+    return;
+  }
+
+  // Session limit check
+  if (questionCount >= sessionLimit) {
+    endSession();
+    return;
+  }
 
   inputEl.value = '';
+  updateWordCounter('');
   isStreaming = true;
   sendBtn.disabled = true;
+
+  // Increment question count and update badge
+  questionCount++;
+  updateSessionCounter();
 
   appendMessage('user', text);
   conversationHistory.push({ role: 'user', content: text });
@@ -304,6 +435,15 @@ async function sendMessage(overrideText) {
   inputEl.focus();
 
   if (Math.random() < 0.4) loadQuestions();
+
+  // After the 20th question (first limit), evaluate session relevance
+  if (questionCount === 20 && !sessionExtended) {
+    await evaluateSession();
+  }
+  // After the 40th question (extended limit), end session
+  if (questionCount >= sessionLimit && sessionExtended) {
+    setTimeout(() => endSession(), 800);
+  }
 }
 
 /* ── Keydown handler ────────────────────────────────────────────────────────── */
@@ -318,6 +458,18 @@ function handleKeydown(e) {
 function clearChat() {
   const t = T[currentLang];
   conversationHistory = [];
+  questionCount     = 0;
+  sessionLimit      = 20;
+  sessionEnded      = false;
+  sessionExtended   = false;
+  updateSessionCounter();
+  updateWordCounter('');
+
+  // Restore input area if it was hidden
+  const inputArea = $('chat-input-area');
+  if (inputArea) inputArea.style.display = '';
+  const overlay = $('session-ended-overlay');
+  if (overlay) overlay.style.display = 'none';
   messagesEl.innerHTML = `
     <div class="message message-ai">
       <div class="message-avatar">
@@ -449,4 +601,7 @@ async function submitSchedule(e) {
 }
 
 /* ── Init ───────────────────────────────────────────────────────────────────── */
+// Live word counter as user types
+inputEl.addEventListener('input', () => updateWordCounter(inputEl.value));
+
 applyLanguage(currentLang);

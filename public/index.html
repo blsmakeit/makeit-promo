@@ -85,6 +85,7 @@
             </div>
           </div>
           <div class="chat-header-actions">
+            <span class="session-counter" id="session-counter">0 / 20</span>
             <button class="chat-action-btn" onclick="clearChat()" id="clear-btn" title="Clear conversation">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6l-1 14H6L5 6M10 11v6M14 11v6M8 6V4h8v2"/></svg>
             </button>
@@ -120,8 +121,24 @@
           </div>
         </div>
 
+        <!-- Session ended overlay (hidden by default, shown by JS) -->
+        <div class="session-ended-overlay" id="session-ended-overlay" style="display:none;">
+          <div class="session-ended-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M12 22C6.48 22 2 17.52 2 12S6.48 2 12 2s10 4.48 10 10-4.48 10-10 10z"/>
+              <path d="M12 6v6l4 2"/>
+            </svg>
+          </div>
+          <h4 id="session-ended-title">Session ended</h4>
+          <p id="session-ended-sub">You've reached the question limit for this session. Want to continue the conversation in person?</p>
+          <button class="btn-primary" onclick="openScheduleModal()">
+            <span data-i18n="nav_schedule">Schedule a Meeting</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+
         <!-- Input -->
-        <div class="chat-input-area">
+        <div class="chat-input-area" id="chat-input-area">
           <div class="chat-input-wrapper">
             <input
               type="text"
@@ -138,7 +155,10 @@
               </svg>
             </button>
           </div>
-          <div class="chat-disclaimer" data-i18n="chat_disclaimer">PCB uses your company document to answer. Keep it updated for best results.</div>
+          <div class="chat-meta-bar">
+            <span class="chat-disclaimer" data-i18n="chat_disclaimer">PCB uses your company document to answer. Keep it updated for best results.</span>
+            <span class="word-counter" id="word-counter">0 / 100</span>
+          </div>
         </div>
       </div>
     </div>

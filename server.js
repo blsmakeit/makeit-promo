@@ -130,8 +130,10 @@ app.post('/api/chat', chatLimiter, async (req, res) => {
   if (!message || typeof message !== 'string') {
     return res.status(400).json({ error: 'Invalid message.' });
   }
-  if (message.length > 2000) {
-    return res.status(400).json({ error: 'Message too long. Keep it under 2000 characters.' });
+  // Word limit: max 100 words per question
+  const wordCount = message.trim().split(/\s+/).filter((w) => w.length > 0).length;
+  if (wordCount > 100) {
+    return res.status(400).json({ error: 'word_limit', words: wordCount });
   }
 
   // Record question for popularity tracking
@@ -193,6 +195,41 @@ app.post('/api/chat', chatLimiter, async (req, res) => {
     console.error('Chat error:', err);
     res.write(`data: ${JSON.stringify({ error: 'Failed to connect to AI.' })}\n\n`);
     res.end();
+  }
+});
+
+// ── API: Evaluate session relevance ──────────────────────────────────────────
+// Called after the 20th question. Claude judges what % of questions were
+// relevant to learning about MAKE IT. If ≥80%, session extends to 40.
+app.post('/api/evaluate', chatLimiter, async (req, res) => {
+  const { history = [] } = req.body;
+
+  const userMessages = history
+    .filter((m) => m.role === 'user')
+    .map((m, i) => `${i + 1}. ${m.content}`)
+    .join('\n');
+
+  if (!userMessages) return res.json({ percentage: 0, extend: false });
+
+  try {
+    const response = await anthropic.messages.create({
+      model: process.env.CLAUDE_MODEL || 'claude-sonnet-4-6',
+      max_tokens: 60,
+      system: 'You are an evaluator. Analyze a list of questions and determine what percentage are genuinely relevant to learning about a company — its services, products, team, values, projects, or how to contact them. Reply ONLY with valid JSON, no extra text: {"percentage": 75}',
+      messages: [{
+        role: 'user',
+        content: `Questions asked to MAKE IT's AI assistant:\n${userMessages}\n\nPercentage that are relevant to learning about the company?`,
+      }],
+    });
+
+    const raw = response.content[0].text.trim();
+    const parsed = JSON.parse(raw);
+    const pct = Math.max(0, Math.min(100, parseInt(parsed.percentage) || 0));
+    res.json({ percentage: pct, extend: pct >= 80 });
+  } catch (err) {
+    console.error('Evaluate error:', err.message);
+    // On failure: extend by default (benefit of the doubt)
+    res.json({ percentage: 80, extend: true });
   }
 });
 
