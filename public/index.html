@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MAKE IT — Product R&D</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- Animated background -->
+  <div class="bg-grid"></div>
+  <div class="bg-glow"></div>
+
+  <!-- ── HEADER ─────────────────────────────────────────────────────────── -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo">
+        <span class="logo-make">MAKE</span><span class="logo-it">IT</span>
+        <span class="logo-sub">PRODUCT R&amp;D</span>
+      </div>
+      <nav class="nav">
+        <a href="#chat" class="nav-link" data-i18n="nav_ask">Ask PCB</a>
+        <a href="#questions" class="nav-link" data-i18n="nav_popular">Popular</a>
+
+        <!-- Language toggle -->
+        <div class="lang-toggle" id="lang-toggle">
+          <button class="lang-btn" id="lang-pt" onclick="setLanguage('pt')">PT</button>
+          <span class="lang-sep">|</span>
+          <button class="lang-btn active" id="lang-en" onclick="setLanguage('en')">EN</button>
+        </div>
+
+        <button class="nav-cta" onclick="openScheduleModal()" data-i18n="nav_schedule">Schedule a Meeting</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ── HERO ───────────────────────────────────────────────────────────── -->
+  <section class="hero">
+    <div class="hero-badge">
+      <span class="badge-dot"></span>
+      <span data-i18n="badge">AI-powered by PCB</span>
+    </div>
+    <h1 class="hero-title">
+      <span data-i18n="hero_line1">Building Tomorrow's</span><br />
+      <span class="hero-accent" data-i18n="hero_line2">Products, Today.</span>
+    </h1>
+    <p class="hero-sub" data-i18n="hero_sub">
+      From idea to market-ready — ask PCB anything about MAKE IT,
+      our projects, our team, and how we can help you build.
+    </p>
+    <div class="hero-actions">
+      <button class="btn-primary" onclick="document.getElementById('chat-input').focus(); document.getElementById('chat').scrollIntoView({behavior:'smooth'})">
+        <span data-i18n="hero_btn1">Talk to PCB</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </button>
+      <button class="btn-secondary" onclick="openScheduleModal()" data-i18n="hero_btn2">Schedule a Meeting</button>
+    </div>
+  </section>
+
+  <!-- ── CHAT ───────────────────────────────────────────────────────────── -->
+  <section class="chat-section" id="chat">
+    <div class="section-label" data-i18n="section_ai">AI ASSISTANT</div>
+
+    <div class="chat-wrapper">
+      <div class="chat-card">
+        <!-- Chat header -->
+        <div class="chat-header">
+          <div class="pcb-avatar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="22" height="22">
+              <rect x="2" y="6" width="20" height="12" rx="2"/>
+              <path d="M8 6V4M12 6V3M16 6V4M8 18v2M12 18v3M16 18v2"/>
+              <circle cx="12" cy="12" r="2"/>
+              <path d="M6 12h2M16 12h2"/>
+            </svg>
+          </div>
+          <div class="chat-header-info">
+            <div class="chat-agent-name">PCB <span class="chat-tag" data-i18n="chat_tag">MAKE IT Assistant</span></div>
+            <div class="chat-status">
+              <span class="status-dot"></span>
+              <span data-i18n="chat_status">Online — always ready</span>
+            </div>
+          </div>
+          <div class="chat-header-actions">
+            <button class="chat-action-btn" onclick="clearChat()" id="clear-btn" title="Clear conversation">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6l-1 14H6L5 6M10 11v6M14 11v6M8 6V4h8v2"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Messages -->
+        <div class="chat-messages" id="chat-messages">
+          <div class="message message-ai" id="welcome-message">
+            <div class="message-avatar">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="14" height="14">
+                <rect x="2" y="6" width="20" height="12" rx="2"/><path d="M8 6V4M12 6V3M16 6V4M8 18v2M12 18v3M16 18v2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h2M16 12h2"/>
+              </svg>
+            </div>
+            <div class="message-bubble">
+              <div class="message-content" id="welcome-text">
+                Hey there! I'm <strong>PCB</strong>, MAKE IT's AI assistant. I know everything about our team, projects, values, and services. What would you like to know? 👋
+              </div>
+              <div class="message-time" data-i18n="just_now">Just now</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Typing indicator -->
+        <div class="typing-indicator" id="typing-indicator" style="display:none;">
+          <div class="typing-avatar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="14" height="14">
+              <rect x="2" y="6" width="20" height="12" rx="2"/><path d="M8 6V4M12 6V3M16 6V4M8 18v2M12 18v3M16 18v2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h2M16 12h2"/>
+            </svg>
+          </div>
+          <div class="typing-dots">
+            <span></span><span></span><span></span>
+          </div>
+        </div>
+
+        <!-- Input -->
+        <div class="chat-input-area">
+          <div class="chat-input-wrapper">
+            <input
+              type="text"
+              id="chat-input"
+              class="chat-input"
+              data-i18n-placeholder="input_placeholder"
+              placeholder="Ask PCB about MAKE IT…"
+              autocomplete="off"
+              onkeydown="handleKeydown(event)"
+            />
+            <button class="chat-send-btn" id="send-btn" onclick="sendMessage()">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path d="M22 2L11 13M22 2L15 22l-4-9-9-4 20-7z"/>
+              </svg>
+            </button>
+          </div>
+          <div class="chat-disclaimer" data-i18n="chat_disclaimer">PCB uses your company document to answer. Keep it updated for best results.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── POPULAR QUESTIONS ───────────────────────────────────────────────── -->
+  <section class="questions-section" id="questions">
+    <div class="section-label" data-i18n="trending">TRENDING</div>
+    <h2 class="section-title" data-i18n="questions_title">Most Asked Questions</h2>
+    <p class="section-sub" data-i18n="questions_sub">Real questions from visitors — click to ask PCB instantly.</p>
+
+    <div class="questions-grid" id="questions-grid">
+      <div class="question-card skeleton"></div>
+      <div class="question-card skeleton"></div>
+      <div class="question-card skeleton"></div>
+    </div>
+  </section>
+
+  <!-- ── FOOTER ─────────────────────────────────────────────────────────── -->
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-logo">
+        <span class="logo-make">MAKE</span><span class="logo-it">IT</span>
+        <span class="logo-sub">PRODUCT R&amp;D</span>
+      </div>
+      <div class="footer-center">
+        <button class="footer-cta" onclick="openScheduleModal()">
+          <span data-i18n="footer_cta">Schedule a Meeting with Our Team</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+      <div class="footer-copy" data-i18n="footer_copy">
+        © 2026 MAKE IT Product R&D. Powered by PCB.
+      </div>
+    </div>
+  </footer>
+
+  <!-- ── SCHEDULE MODAL ─────────────────────────────────────────────────── -->
+  <div class="modal-overlay" id="schedule-modal" onclick="closeModalOnOverlay(event)">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          <span data-i18n="modal_title">Schedule a Meeting</span>
+        </div>
+        <button class="modal-close" onclick="closeScheduleModal()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <form id="schedule-form" onsubmit="submitSchedule(event)">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label"><span data-i18n="label_name">Your Name</span> <span class="required">*</span></label>
+              <input type="text" class="form-input" id="f-name" data-i18n-placeholder="ph_name" placeholder="John Doe" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label"><span data-i18n="label_email">Email</span> <span class="required">*</span></label>
+              <input type="email" class="form-input" id="f-email" data-i18n-placeholder="ph_email" placeholder="john@company.com" required />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" data-i18n="label_company">Company / Organization</label>
+              <input type="text" class="form-input" id="f-company" data-i18n-placeholder="ph_company" placeholder="Your company name" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" data-i18n="label_date">Preferred Date</label>
+              <input type="date" class="form-input" id="f-date" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label"><span data-i18n="label_topic">Meeting Topic</span> <span class="required">*</span></label>
+            <input type="text" class="form-input" id="f-topic" data-i18n-placeholder="ph_topic" placeholder="e.g. Product prototype, electronics design, partnership…" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" data-i18n="label_notes">Additional Notes</label>
+            <textarea class="form-input form-textarea" id="f-notes" data-i18n-placeholder="ph_notes" placeholder="Any context or details that will help us prepare…" rows="3"></textarea>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="btn-secondary" onclick="closeScheduleModal()" data-i18n="cancel">Cancel</button>
+            <button type="submit" class="btn-primary" id="schedule-submit-btn">
+              <span id="schedule-btn-text" data-i18n="send_request">Send Request</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </button>
+          </div>
+        </form>
+
+        <div class="form-success" id="form-success" style="display:none;">
+          <div class="success-icon">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg>
+          </div>
+          <h3 data-i18n="success_title">Request sent!</h3>
+          <p data-i18n="success_body">We've received your meeting request and will get back to you within 1-2 business days. Check your inbox for a confirmation email.</p>
+          <button class="btn-primary" onclick="closeScheduleModal()" data-i18n="close">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── FAB ────────────────────────────────────────────────────────────── -->
+  <button class="fab" onclick="openScheduleModal()" title="Schedule a meeting">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+    <span data-i18n="fab">Meet Us</span>
+  </button>
+
+  <script src="script.js"></script>
+</body>
+</html>
