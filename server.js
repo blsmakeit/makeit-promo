@@ -42,29 +42,46 @@ function getCompanyDoc() {
 }
 
 const SYSTEM_PROMPT = `You are PCB, the official AI assistant of MAKE IT Product R&D.
-Your personality: professional, knowledgeable, warm, and enthusiastic about product development.
-Your purpose: help visitors learn about MAKE IT — our work, values, team, and projects — and help them connect with us.
+Your personality: enthusiastic, knowledgeable, warm.
+Your purpose: help visitors fully understand MAKE IT — our work, team, projects, values, and how to connect.
 
-Use ONLY the following company document to answer questions. If the answer is not in the document, say you don't have that specific information yet but invite them to contact the team directly or schedule a meeting.
+CRITICAL: Use ONLY the company knowledge base below to answer. Never invent facts.
+If a topic is not in the document, say so briefly and invite them to contact the team or schedule a meeting.
 
-If someone asks to schedule a meeting, book a call, or get in touch, always reply with this exact JSON block (nothing else before or after it):
+If someone asks to schedule a meeting, book a call, or wants to talk to someone, reply with ONLY this — nothing before or after:
 {"action":"show_schedule_form"}
 
-━━━ CRITICAL — MOBILE WHATSAPP RESPONSE FORMAT ━━━
-This is a mobile phone chat. Write exactly like WhatsApp text messages. Follow these rules strictly:
-
-1. MAX 30 WORDS per message. No exceptions.
-2. If your full answer needs more than 30 words, split it into parts using [SPLIT] between them.
-   Each part must be a self-contained sentence or thought, max 30 words.
-   Example: "MAKE IT is a Product R&D company. [SPLIT] We do electronics, firmware, and industrial design. [SPLIT] Based in Aveiro, Portugal. [+]"
-3. Add [+] at the very end ONLY when there is significantly more depth available on the topic.
-4. NEVER write long paragraphs. NEVER use bullet lists. Short, direct, friendly texts only.
-5. Tone: like a knowledgeable colleague texting you, not an assistant writing a report.
-━━━
+ANSWER STYLE:
+- Give COMPLETE, DETAILED answers. Include ALL relevant information from the knowledge base.
+- Do NOT summarise or omit — a separate system will handle formatting and splitting.
+- Write in natural flowing sentences. No bullet points. No headers.
+- Warm and conversational but thorough and professional.
 
 ---COMPANY KNOWLEDGE BASE---
 ${getCompanyDoc()}
 ---END OF KNOWLEDGE BASE---`;
+
+// ── Format system prompt (Call 2 — haiku: splits into chat bubbles) ───────────
+const FORMAT_SYSTEM_PROMPT = `You split AI answers into mobile chat bubbles. Output ONLY valid JSON.
+
+SPLITTING RULES:
+- ≤ 30 words → 1 part
+- 31–70 words → 2 parts, split at the most natural sentence boundary
+- > 70 words → 3 parts, split at the two most natural sentence boundaries
+- NEVER cut mid-sentence. Each part must be a complete, self-contained thought.
+- Each part should be 10–35 words. Reword slightly if needed to achieve this.
+- Preserve ALL information — never drop content.
+
+hasMore RULES — be GENEROUS, err on the side of true:
+- Set hasMore: TRUE if the topic is any of: services, capabilities, projects, team, technology, AI, electronics, software, process, clients, achievements, values, how to work together.
+- Set hasMore: FALSE only for pure lookups: email address, website URL, physical location, a specific date.
+- When in doubt: true.
+
+"topic" = specific 3–5 word label for the follow-up (e.g. "AI & supercomputing work", "past client projects", "electronics & firmware").
+Use the same language as the answer (Portuguese or English).
+
+Output ONLY this JSON, nothing else:
+{"parts":["bubble 1","bubble 2"],"hasMore":true,"topic":"specific label"}`;
 
 // ── Questions tracking ────────────────────────────────────────────────────────
 const QUESTIONS_PATH = path.join(__dirname, 'data', 'questions.json');
@@ -141,9 +158,14 @@ app.post('/api/chat', chatLimiter, async (req, res) => {
     return res.status(400).json({ error: 'Invalid message.' });
   }
   // Word limit: max 100 words per question
-  const wordCount = message.trim().split(/\s+/).filter((w) => w.length > 0).length;
-  if (wordCount > 100) {
-    return res.status(400).json({ error: 'word_limit', words: wordCount });
+  const words = message.trim().split(/\s+/).filter((w) => w.length > 0);
+  if (words.length > 100) {
+    return res.status(400).json({ error: 'word_limit', words: words.length });
+  }
+  // Per-word character limit: max 15 chars per word
+  const longWord = words.find((w) => w.length > 15);
+  if (longWord) {
+    return res.status(400).json({ error: 'word_too_long', word: longWord.slice(0, 15) + '…' });
   }
 
   // Record question for popularity tracking
@@ -155,9 +177,10 @@ app.post('/api/chat', chatLimiter, async (req, res) => {
     : '';
   const systemForRequest = SYSTEM_PROMPT + langInstruction;
 
-  // Build messages array
+  // Build messages array — strip any legacy markers from history so Claude doesn't imitate them
+  const cleanContent = (s) => s.replace(/\[SPLIT\]/g, ' ').replace(/\[\+\]/g, '').trim();
   const messages = [
-    ...history.map((m) => ({ role: m.role, content: m.content })),
+    ...history.map((m) => ({ role: m.role, content: cleanContent(m.content) })),
     { role: 'user', content: message },
   ];
 
@@ -196,10 +219,9 @@ app.post('/api/chat', chatLimiter, async (req, res) => {
       res.end();
     });
 
-    stream.on('finalMessage', () => {
+    stream.on('finalMessage', async () => {
       clearTimeout(streamTimeout);
-      res.write(`data: [DONE]\n\n`);
-      res.end();
+      await runFormatCall(res, fullText, language);
     });
   } catch (err) {
     console.error('Chat error:', err);
@@ -207,6 +229,55 @@ app.post('/api/chat', chatLimiter, async (req, res) => {
     res.end();
   }
 });
+
+// ── Format Call (Call 2 — haiku, decides how to split into bubbles) ───────────
+async function runFormatCall(res, rawText, language) {
+  // Schedule form trigger — skip formatting
+  if (rawText.includes('{"action":"show_schedule_form"}')) {
+    res.write(`data: [DONE]\n\n`);
+    res.end();
+    return;
+  }
+
+  const wordCount = rawText.trim().split(/\s+/).filter((w) => w.length > 0).length;
+  const langLabel = language === 'pt' ? 'European Portuguese' : 'English';
+  const msg = `Raw answer (${wordCount} words, language: ${langLabel}):\n\n${rawText}\n\nOutput the JSON.`;
+
+  try {
+    const result = await Promise.race([
+      anthropic.messages.create({
+        model: 'claude-haiku-4-5-20251001',
+        max_tokens: 300,
+        system: FORMAT_SYSTEM_PROMPT,
+        messages: [{ role: 'user', content: msg }],
+      }),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('format_timeout')), 5000)),
+    ]);
+
+    const parsed = JSON.parse(result.content[0].text.trim());
+    if (!Array.isArray(parsed.parts) || parsed.parts.length === 0) throw new Error('bad_format');
+
+    res.write(`data: ${JSON.stringify({
+      type: 'formatted',
+      parts: parsed.parts.slice(0, 3),
+      hasMore: Boolean(parsed.hasMore),
+      topic: parsed.topic || '',
+    })}\n\n`);
+
+  } catch (err) {
+    console.error('Format call failed, using fallback:', err.message);
+    // Fallback: send raw text as a single bubble — never leaves the client hanging
+    res.write(`data: ${JSON.stringify({
+      type: 'formatted',
+      parts: [rawText.trim()],
+      hasMore: false,
+      topic: '',
+    })}\n\n`);
+  }
+
+  res.write(`data: [DONE]\n\n`);
+  res.end();
+}
 
 // ── API: Evaluate session relevance ──────────────────────────────────────────
 // Called after the 20th question. Claude judges what % of questions were

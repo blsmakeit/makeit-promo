@@ -22,6 +22,7 @@ const T = {
     footer_copy:     '© 2026 MAKE IT Product R&D',
     tell_me_more:    'Tell me more',
     tell_me_more_q:  'Tell me more details about that.',
+    aprofundar_prefix: 'Deepen:',
     modal_title:     'Schedule a Meeting',
     label_name:      'Your Name',
     label_email:     'Email',
@@ -82,6 +83,7 @@ const T = {
     footer_copy:     '© 2026 MAKE IT Product R&D',
     tell_me_more:    'Saber mais',
     tell_me_more_q:  'Conta-me mais detalhes sobre isso.',
+    aprofundar_prefix: 'Aprofundar:',
     modal_title:     'Agendar Reunião',
     label_name:      'O Teu Nome',
     label_email:     'Email',
@@ -194,10 +196,21 @@ function countWords(text) {
   return text.trim().split(/\s+/).filter((w) => w.length > 0).length;
 }
 
+// Returns the first word that exceeds 15 chars, or null
+function findLongWord(text) {
+  return text.trim().split(/\s+/).find((w) => w.length > 15) || null;
+}
+
 function updateWordCounter(text) {
-  const count = countWords(text || '');
-  wordCounterEl.textContent = `${count} / 100`;
-  wordCounterEl.className = 'word-counter' + (count > 100 ? ' danger' : count >= 80 ? ' warning' : '');
+  const count   = countWords(text || '');
+  const longWord = findLongWord(text || '');
+  if (longWord) {
+    wordCounterEl.textContent = `"${longWord.slice(0, 10)}…" > 15 chars`;
+    wordCounterEl.className = 'word-counter danger';
+  } else {
+    wordCounterEl.textContent = `${count} / 100`;
+    wordCounterEl.className = 'word-counter' + (count > 100 ? ' danger' : count >= 80 ? ' warning' : '');
+  }
 }
 
 /* ── Session counter ────────────────────────────────────────────────────────── */
@@ -296,6 +309,35 @@ async function showDelayedAIBubble(text) {
   scrollToBottom();
 }
 
+function appendAprofundarChip(topic) {
+  const t = T[currentLang];
+  const wrapper = document.createElement('div');
+  wrapper.className = 'aprofundar-wrapper';
+  wrapper.dataset.topic = topic;
+  wrapper.innerHTML = `
+    <button class="aprofundar-btn" onclick="handleAprofundar(this)">
+      💡 ${t.aprofundar_prefix} <span class="aprofundar-topic">${escapeHtml(topic)}</span>
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+    </button>`;
+  messagesEl.appendChild(wrapper);
+  scrollToBottom();
+}
+
+function handleAprofundar(btn) {
+  const topic = btn.closest('.aprofundar-wrapper').dataset.topic;
+  btn.disabled = true;
+  btn.style.opacity = '0.5';
+  const t = T[currentLang];
+  const q = t.aprofundar_prefix === 'Aprofundar:'
+    ? `Conta-me mais sobre: ${topic}`
+    : `Tell me more about: ${topic}`;
+  sendMessage(q);
+  // Re-enable once streaming finishes
+  const iv = setInterval(() => {
+    if (!isStreaming) { btn.disabled = false; btn.style.opacity = ''; clearInterval(iv); }
+  }, 300);
+}
+
 function appendTellMeMoreBtn() {
   const t = T[currentLang];
   const wrapper = document.createElement('div');
@@ -330,7 +372,6 @@ function renderMarkdown(text) {
 
 /* ── Append a message bubble ─────────────────────────────────────────────────── */
 function appendMessage(role, content) {
-  const t = T[currentLang];
   const wrap = document.createElement('div');
   wrap.classList.add('message', role === 'user' ? 'message-user' : 'message-ai');
 
@@ -374,8 +415,14 @@ async function sendMessage(overrideText) {
   const text = (overrideText || inputEl.value).trim();
   if (!text || isStreaming || sessionEnded) return;
 
-  // Word limit check (client-side, server also validates)
+  // Word limit check
   if (countWords(text) > 100) {
+    inputEl.style.borderColor = 'var(--red)';
+    setTimeout(() => inputEl.style.borderColor = '', 1500);
+    return;
+  }
+  // Per-word character limit (max 15 chars per word)
+  if (findLongWord(text)) {
     inputEl.style.borderColor = 'var(--red)';
     setTimeout(() => inputEl.style.borderColor = '', 1500);
     return;
@@ -402,7 +449,9 @@ async function sendMessage(overrideText) {
   typingEl.style.display = 'flex';
   scrollToBottom();
 
-  let fullResponse = '';
+  let fullResponse    = '';
+  let pendingFormatted = null;  // set when the 'formatted' SSE event arrives
+  let bubbleContent   = null;   // declared outside try so post-stream code can access it
 
   try {
     const res = await fetch('/api/chat', {
@@ -411,7 +460,7 @@ async function sendMessage(overrideText) {
       body: JSON.stringify({
         message: text,
         history: conversationHistory.slice(-10),
-        language: currentLang,            // ← tells server which language Claude should reply in
+        language: currentLang,
       }),
     });
 
@@ -419,7 +468,7 @@ async function sendMessage(overrideText) {
 
     typingEl.style.display = 'none';
     const msgEl = appendMessage('assistant', '');
-    const bubbleContent = msgEl.querySelector('#streaming-bubble');
+    bubbleContent = msgEl.querySelector('#streaming-bubble');
 
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
@@ -441,6 +490,12 @@ async function sendMessage(overrideText) {
         try {
           const parsed = JSON.parse(raw);
 
+          if (parsed.type === 'formatted') {
+            // Call 2 result — store it, render after stream closes
+            pendingFormatted = parsed;
+            continue;
+          }
+
           if (parsed.error) {
             bubbleContent.innerHTML = `<span style="color:#f87171">${escapeHtml(parsed.error)}</span>`;
             break;
@@ -449,16 +504,15 @@ async function sendMessage(overrideText) {
           if (parsed.text) {
             fullResponse += parsed.text;
 
-            // Schedule form trigger
+            // Schedule form trigger — always use translated message, never trust AI-generated text
             if (fullResponse.includes('{"action":"show_schedule_form"}')) {
-              const cleanResponse = fullResponse.replace('{"action":"show_schedule_form"}', '').trim();
-              bubbleContent.innerHTML = cleanResponse ? renderMarkdown(cleanResponse) : t.schedule_trigger;
+              bubbleContent.innerHTML = renderMarkdown(t.schedule_trigger);
               setTimeout(() => openScheduleModal(), 600);
               break;
             }
 
-            // Live preview: hide [SPLIT]/[+] markers so streaming looks clean
-            const preview = fullResponse.replace(/\[SPLIT\]/g, ' ').replace(/\[\+\]\s*$/, '');
+            // Live streaming preview — strip any stray markers defensively
+            const preview = fullResponse.replace(/\[SPLIT\]/g, ' ').replace(/\[\+\]/g, '').trim();
             bubbleContent.innerHTML = renderMarkdown(preview);
             scrollToBottom();
           }
@@ -474,30 +528,43 @@ async function sendMessage(overrideText) {
     console.error(err);
   }
 
-  // ── Post-stream: split into WhatsApp-style bubbles ─────────────────────────
-  if (fullResponse && !fullResponse.includes('{"action":"show_schedule_form"}')) {
-    const hasTellMore = fullResponse.includes('[+]');
-    const clean       = fullResponse.replace(/\[\+\]/g, '').trim();
-    const parts       = clean.split('[SPLIT]').map((p) => p.trim()).filter((p) => p);
+  // ── Post-stream: render Call 2 formatted bubbles ──────────────────────────
+  try {
+    if (fullResponse && !fullResponse.includes('{"action":"show_schedule_form"}')) {
 
-    // Update first bubble with cleaned first part
-    bubbleContent.innerHTML = renderMarkdown(parts[0]);
-    scrollToBottom();
+      if (pendingFormatted?.parts?.length > 0) {
+        const { parts, hasMore, topic } = pendingFormatted;
 
-    // Display subsequent parts as separate bubbles with typing delays
-    for (let i = 1; i < parts.length; i++) {
-      await showDelayedAIBubble(parts[i]);
+        // Replace live preview with clean first part from formatter
+        if (bubbleContent && parts[0]) bubbleContent.innerHTML = renderMarkdown(parts[0]);
+        scrollToBottom();
+
+        // Render extra parts as separate bubbles with natural typing delays
+        for (let i = 1; i < parts.length; i++) {
+          await showDelayedAIBubble(parts[i]);
+        }
+
+        // Persistent chip for topics with more depth available
+        if (hasMore && topic) appendAprofundarChip(topic);
+
+        const historyText = parts.join(' ').replace(/\[SPLIT\]/g, ' ').replace(/\[\+\]/g, '').trim();
+        conversationHistory.push({ role: 'assistant', content: historyText });
+
+      } else {
+        // Fallback: formatted event never arrived — clean and show streamed text
+        const cleaned = fullResponse.replace(/\[SPLIT\]/g, ' ').replace(/\[\+\]/g, '').trim();
+        if (bubbleContent) bubbleContent.innerHTML = renderMarkdown(cleaned);
+        conversationHistory.push({ role: 'assistant', content: cleaned });
+      }
+
+    } else if (fullResponse) {
+      conversationHistory.push({ role: 'assistant', content: T[currentLang].schedule_trigger });
     }
-
-    // Show "Tell me more" button if AI flagged more detail available
-    if (hasTellMore) appendTellMeMoreBtn();
-
-    // Store clean response in history (markers stripped, splits joined)
-    conversationHistory.push({ role: 'assistant', content: clean.replace(/\[SPLIT\]/g, ' ') });
-  } else if (fullResponse) {
-    conversationHistory.push({ role: 'assistant', content: T[currentLang].schedule_trigger });
+  } catch (postErr) {
+    console.error('Post-stream error:', postErr);
   }
 
+  // Always reset — no matter what happened above
   isStreaming = false;
   sendBtn.disabled = false;
   inputEl.focus();

@@ -431,6 +431,23 @@ body {
 }
 .tell-more-btn:hover { background: rgba(227,30,36,.25); box-shadow: 0 0 12px var(--red-glow); }
 
+/* Aprofundar persistent chip */
+.aprofundar-wrapper {
+  display: flex; padding: 2px 0 4px 40px;
+  animation: msgFadeIn .3s ease;
+}
+.aprofundar-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(255,255,255,.04); border: 1px solid var(--border2);
+  color: var(--gray-300); border-radius: 100px;
+  padding: 6px 14px; font-size: 12px; font-weight: 500;
+  cursor: pointer; transition: background .2s, border-color .2s, color .2s;
+  font-family: var(--font);
+}
+.aprofundar-btn:hover { background: rgba(255,255,255,.08); border-color: var(--gray-700); color: var(--white); }
+.aprofundar-btn:disabled { opacity: .5; cursor: not-allowed; }
+.aprofundar-topic { font-weight: 600; color: var(--white); }
+
 /* Session ended overlay */
 .session-ended-overlay {
   padding: 28px 24px;
