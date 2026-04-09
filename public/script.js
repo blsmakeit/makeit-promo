@@ -5,19 +5,19 @@ const T = {
     nav_popular:     'Popular',
     nav_schedule:    'Schedule a Meeting',
     badge:           'AI-powered by PCB',
-    hero_line1:      'Developing Intelligent Products',
+    hero_line1:      'Developing Smart Products',
     hero_line2:      'That Shape the Future.',
-    hero_sub:        'From idea to market-ready — ask PCB anything about MAKE IT, our projects, our team, and how we can help you build.',
+    hero_sub:        'From idea to market-ready - ask PCB anything about MAKE IT, our projects, our team, and how we can help you build.',
     hero_btn1:       'Talk to PCB',
     hero_btn2:       'Schedule a Meeting',
     section_ai:      'AI ASSISTANT',
     chat_tag:        'MAKE IT Assistant',
-    chat_status:     'Online — always ready',
+    chat_status:     'Online - always ready',
     chat_disclaimer: '',
     input_placeholder: 'Ask PCB about MAKE IT…',
     trending:        'TRENDING',
     questions_title: 'Most Asked Questions',
-    questions_sub:   'Real questions from visitors — click to ask PCB instantly.',
+    questions_sub:   'Real questions from visitors - click to ask PCB instantly.',
     footer_cta:      'Schedule a Meeting with Our Team',
     footer_copy:     '© 2026 MAKE IT Product R&D',
     tell_me_more:    'Tell me more',
@@ -26,15 +26,10 @@ const T = {
     modal_title:     'Schedule a Meeting',
     label_name:      'Your Name',
     label_email:     'Email',
-    label_company:   'Company / Organization',
-    label_date:      'Preferred Date',
-    label_topic:     'Meeting Topic',
-    label_notes:     'Additional Notes',
+    label_message:   'Message',
     ph_name:         'John Doe',
     ph_email:        'john@company.com',
-    ph_company:      'Your company name',
-    ph_topic:        'e.g. Product prototype, electronics design, partnership…',
-    ph_notes:        'Any context or details that will help us prepare…',
+    ph_message:      'Meeting',
     cancel:          'Cancel',
     send_request:    'Send Request',
     sending:         'Sending…',
@@ -44,8 +39,8 @@ const T = {
     fab:             'Meet Us',
     just_now:        'Just now',
     welcome:         "Hey there! I'm <strong>PCB</strong>, MAKE IT's AI assistant. I know everything about our team, projects, values, and services. What would you like to know? 👋",
-    cleared:         "Conversation cleared! I'm <strong>PCB</strong> — ask me anything about MAKE IT. 👋",
-    no_questions:    'No questions yet — be the first to ask PCB!',
+    cleared:         "Conversation cleared! I'm <strong>PCB</strong> - ask me anything about MAKE IT. 👋",
+    no_questions:    'No questions yet - be the first to ask PCB!',
     asked:           'asked',
     schedule_trigger: "I'd love to help you schedule a meeting! Let me open the form for you.",
     err_connect:     "Sorry, I couldn't connect. Please try again.",
@@ -56,7 +51,7 @@ const T = {
     // Session UI
     session_label:        (n, max) => `${n} / ${max}`,
     session_evaluating:   'Evaluating conversation…',
-    session_extended_msg: "Great questions! I'm extending our conversation — you can ask up to 40 questions total. Keep going! 🚀",
+    session_extended_msg: "Great questions! I'm extending our conversation - you can ask up to 40 questions total. Keep going! 🚀",
     session_end_msg:      "We've reached the end of our session (20 questions). I hope I was helpful! Feel free to schedule a meeting with the MAKE IT team to continue the conversation. 👋",
     session_ended_title:  'Session ended',
     session_ended_sub:    "You've reached the question limit for this session. Want to continue the conversation in person?",
@@ -65,20 +60,20 @@ const T = {
     nav_ask:         'Falar com PCB',
     nav_popular:     'Popular',
     nav_schedule:    'Agendar Reunião',
-    badge:           'Assistente AI — PCB',
-    hero_line1:      'Desenvolvendo Produtos Inteligentes',
+    badge:           'Assistente AI - PCB',
+    hero_line1:      'Desenvolvemos Produtos Inteligentes',
     hero_line2:      'que Moldam o Futuro.',
-    hero_sub:        'Da ideia ao mercado — faz qualquer pergunta ao PCB sobre a MAKE IT, os nossos projetos, a equipa e como te podemos ajudar.',
+    hero_sub:        'Da ideia ao mercado - faz qualquer pergunta ao PCB sobre a MAKE IT, os nossos projetos, a equipa e como te podemos ajudar.',
     hero_btn1:       'Falar com PCB',
     hero_btn2:       'Agendar Reunião',
     section_ai:      'ASSISTENTE AI',
     chat_tag:        'Assistente MAKE IT',
-    chat_status:     'Online — sempre disponível',
+    chat_status:     'Online - sempre disponível',
     chat_disclaimer: '',
     input_placeholder: 'Pergunta ao PCB sobre a MAKE IT…',
     trending:        'EM DESTAQUE',
     questions_title: 'Perguntas Mais Frequentes',
-    questions_sub:   'Perguntas reais de visitantes — clica para perguntar ao PCB imediatamente.',
+    questions_sub:   'Perguntas reais de visitantes - clica para perguntar ao PCB imediatamente.',
     footer_cta:      'Agendar Reunião com a Nossa Equipa',
     footer_copy:     '© 2026 MAKE IT Product R&D',
     tell_me_more:    'Saber mais',
@@ -87,15 +82,10 @@ const T = {
     modal_title:     'Agendar Reunião',
     label_name:      'O Teu Nome',
     label_email:     'Email',
-    label_company:   'Empresa / Organização',
-    label_date:      'Data Preferida',
-    label_topic:     'Assunto da Reunião',
-    label_notes:     'Notas Adicionais',
+    label_message:   'Mensagem',
     ph_name:         'João Silva',
     ph_email:        'joao@empresa.pt',
-    ph_company:      'Nome da tua empresa',
-    ph_topic:        'ex. Protótipo de produto, design eletrónico, parceria…',
-    ph_notes:        'Qualquer contexto ou detalhe que nos ajude a preparar…',
+    ph_message:      'Meeting',
     cancel:          'Cancelar',
     send_request:    'Enviar Pedido',
     sending:         'A enviar…',
@@ -105,8 +95,8 @@ const T = {
     fab:             'Reunião',
     just_now:        'Agora mesmo',
     welcome:         'Olá! Sou o <strong>PCB</strong>, o assistente AI da MAKE IT. Sei tudo sobre a nossa equipa, projetos, valores e serviços. Em que posso ajudar? 👋',
-    cleared:         'Conversa limpa! Sou o <strong>PCB</strong> — pergunta-me qualquer coisa sobre a MAKE IT. 👋',
-    no_questions:    'Ainda sem perguntas — sê o primeiro a perguntar ao PCB!',
+    cleared:         'Conversa limpa! Sou o <strong>PCB</strong> - pergunta-me qualquer coisa sobre a MAKE IT. 👋',
+    no_questions:    'Ainda sem perguntas - sê o primeiro a perguntar ao PCB!',
     asked:           'perguntado',
     schedule_trigger: 'Fico feliz em ajudar a agendar uma reunião! Vou abrir o formulário.',
     err_connect:     'Desculpa, não consegui ligar. Por favor tenta novamente.',
@@ -117,7 +107,7 @@ const T = {
     // Session UI
     session_label:        (n, max) => `${n} / ${max}`,
     session_evaluating:   'A avaliar a conversa…',
-    session_extended_msg: 'Ótimas perguntas! Estou a prolongar a nossa conversa — podes fazer até 40 perguntas no total. Continua! 🚀',
+    session_extended_msg: 'Ótimas perguntas! Estou a prolongar a nossa conversa - podes fazer até 40 perguntas no total. Continua! 🚀',
     session_end_msg:      'Chegámos ao fim da nossa sessão (20 perguntas). Espero ter sido útil! Podes sempre agendar uma reunião com a equipa MAKE IT para continuarmos a conversa. 👋',
     session_ended_title:  'Sessão terminada',
     session_ended_sub:    'Atingiste o limite de perguntas desta sessão. Queres continuar a conversa pessoalmente?',
@@ -298,7 +288,7 @@ function buildAIBubbleHTML(text) {
 async function showDelayedAIBubble(text) {
   typingEl.style.display = 'flex';
   scrollToBottom();
-  // Delay proportional to length (min 500ms, max 1600ms) — feels natural
+  // Delay proportional to length (min 500ms, max 1600ms) - feels natural
   const delay = Math.min(1600, Math.max(500, text.length * 14));
   await new Promise((r) => setTimeout(r, delay));
   typingEl.style.display = 'none';
@@ -491,7 +481,7 @@ async function sendMessage(overrideText) {
           const parsed = JSON.parse(raw);
 
           if (parsed.type === 'formatted') {
-            // Call 2 result — store it, render after stream closes
+            // Call 2 result - store it, render after stream closes
             pendingFormatted = parsed;
             continue;
           }
@@ -504,14 +494,14 @@ async function sendMessage(overrideText) {
           if (parsed.text) {
             fullResponse += parsed.text;
 
-            // Schedule form trigger — always use translated message, never trust AI-generated text
+            // Schedule form trigger - always use translated message, never trust AI-generated text
             if (fullResponse.includes('{"action":"show_schedule_form"}')) {
               bubbleContent.innerHTML = renderMarkdown(t.schedule_trigger);
               setTimeout(() => openScheduleModal(), 600);
               break;
             }
 
-            // Live streaming preview — strip any stray markers defensively
+            // Live streaming preview - strip any stray markers defensively
             const preview = fullResponse.replace(/\[SPLIT\]/g, ' ').replace(/\[\+\]/g, '').trim();
             bubbleContent.innerHTML = renderMarkdown(preview);
             scrollToBottom();
@@ -551,7 +541,7 @@ async function sendMessage(overrideText) {
         conversationHistory.push({ role: 'assistant', content: historyText });
 
       } else {
-        // Fallback: formatted event never arrived — clean and show streamed text
+        // Fallback: formatted event never arrived - clean and show streamed text
         const cleaned = fullResponse.replace(/\[SPLIT\]/g, ' ').replace(/\[\+\]/g, '').trim();
         if (bubbleContent) bubbleContent.innerHTML = renderMarkdown(cleaned);
         conversationHistory.push({ role: 'assistant', content: cleaned });
@@ -564,7 +554,7 @@ async function sendMessage(overrideText) {
     console.error('Post-stream error:', postErr);
   }
 
-  // Always reset — no matter what happened above
+  // Always reset - no matter what happened above
   isStreaming = false;
   sendBtn.disabled = false;
   inputEl.focus();
@@ -631,7 +621,7 @@ async function loadQuestions() {
       return;
     }
 
-    // Use data-q attribute — avoids JSON double-quote quoting bug in onclick HTML
+    // Use data-q attribute - avoids JSON double-quote quoting bug in onclick HTML
     questionsGrid.innerHTML = data.questions.map((q, i) => `
       <div class="question-card" data-q="${escapeHtml(q.text)}" style="animation-delay:${i * 0.07}s">
         <div class="q-icon">
@@ -659,7 +649,7 @@ function askQuestion(text) {
     inputEl.value = text;
     updateWordCounter(text);
     inputEl.focus();
-    sendMessage(text);  // pass directly — avoids any timing dependency on inputEl.value
+    sendMessage(text);  // pass directly - avoids any timing dependency on inputEl.value
   }, 400);
 }
 
@@ -679,6 +669,9 @@ function openScheduleModal() {
   $('form-success').style.display = 'none';
   $('schedule-submit-btn').disabled = false;
   $('schedule-btn-text').textContent = t.send_request;
+  // Default message value
+  const msgEl = $('f-message');
+  if (msgEl && !msgEl.value) msgEl.value = 'Meeting';
 }
 
 function closeScheduleModal() {
@@ -704,13 +697,10 @@ async function submitSchedule(e) {
   btnText.textContent = t.sending;
 
   const payload = {
-    name:          $('f-name').value,
-    email:         $('f-email').value,
-    company:       $('f-company').value,
-    preferredDate: $('f-date').value,
-    topic:         $('f-topic').value,
-    notes:         $('f-notes').value,
-    language:      currentLang,   // ← server uses this to translate email labels
+    name:     $('f-name').value,
+    email:    $('f-email').value,
+    message:  $('f-message').value || 'Meeting',
+    language: currentLang,
   };
 
   try {

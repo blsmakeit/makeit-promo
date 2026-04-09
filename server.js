@@ -328,14 +328,15 @@ app.get('/health', (req, res) => {
 
 // ── API: Schedule meeting ─────────────────────────────────────────────────────
 app.post('/api/schedule', scheduleLimiter, async (req, res) => {
-  const { name, email, company, preferredDate, topic, notes, language = 'en' } = req.body;
+  const { name, email, message, language = 'en' } = req.body;
 
-  if (!name || !email || !topic) {
-    return res.status(400).json({ error: 'Name, email and topic are required.' });
+  if (!name || !email) {
+    return res.status(400).json({ error: 'Name and email are required.' });
   }
 
   const companyEmail = process.env.COMPANY_EMAIL || 'contact@make-it.tech';
   const isPt = language === 'pt';
+  const msg = message || 'Meeting';
 
   // HTML-escape all user inputs before injecting into email body
   const esc = (s) => String(s || '')
@@ -344,8 +345,8 @@ app.post('/api/schedule', scheduleLimiter, async (req, res) => {
 
   // Email labels — translated based on visitor's language
   const L = isPt
-    ? { req: 'Novo Pedido de Reunião', name: 'Nome', email: 'Email', company: 'Empresa', date: 'Data Preferida', topic: 'Assunto', notes: 'Notas', footer: 'Enviado via PCB — website MAKE IT' }
-    : { req: 'New Meeting Request', name: 'Name', email: 'Email', company: 'Company', date: 'Preferred Date', topic: 'Topic', notes: 'Notes', footer: 'Submitted via PCB — MAKE IT website' };
+    ? { req: 'Novo Pedido de Reunião', name: 'Nome', email: 'Email', message: 'Mensagem', footer: 'Enviado via PCB — website MAKE IT' }
+    : { req: 'New Meeting Request', name: 'Name', email: 'Email', message: 'Message', footer: 'Submitted via PCB — MAKE IT website' };
 
   const htmlBody = `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
@@ -356,10 +357,7 @@ app.post('/api/schedule', scheduleLimiter, async (req, res) => {
         <table style="width: 100%; border-collapse: collapse;">
           <tr><td style="padding: 8px 0; color: #666; width: 40%;">${L.name}</td><td style="padding: 8px 0; font-weight: bold;">${esc(name)}</td></tr>
           <tr><td style="padding: 8px 0; color: #666;">${L.email}</td><td style="padding: 8px 0;">${esc(email)}</td></tr>
-          <tr><td style="padding: 8px 0; color: #666;">${L.company}</td><td style="padding: 8px 0;">${esc(company) || '—'}</td></tr>
-          <tr><td style="padding: 8px 0; color: #666;">${L.date}</td><td style="padding: 8px 0;">${esc(preferredDate) || '—'}</td></tr>
-          <tr><td style="padding: 8px 0; color: #666;">${L.topic}</td><td style="padding: 8px 0;">${esc(topic)}</td></tr>
-          <tr><td style="padding: 8px 0; color: #666; vertical-align: top;">${L.notes}</td><td style="padding: 8px 0;">${esc(notes) || '—'}</td></tr>
+          <tr><td style="padding: 8px 0; color: #666; vertical-align: top;">${L.message}</td><td style="padding: 8px 0;">${esc(msg)}</td></tr>
         </table>
       </div>
       <p style="color: #999; font-size: 12px; margin-top: 16px;">${L.footer}</p>
@@ -375,7 +373,7 @@ app.post('/api/schedule', scheduleLimiter, async (req, res) => {
         </div>
         <div style="background: #f9f9f9; padding: 30px; border-radius: 0 0 8px 8px; border: 1px solid #e0e0e0;">
           <p>Obrigado por contactares a <strong>MAKE IT Product R&amp;D</strong>. A nossa equipa irá analisar o teu pedido e entrar em contacto em 1-2 dias úteis para confirmar os detalhes da reunião.</p>
-          <p><strong>O teu assunto:</strong> ${esc(topic)}</p>
+          <p><strong>Mensagem:</strong> ${esc(msg)}</p>
           <p style="color: #666; font-size: 14px;">Se tiveres questões urgentes, responde diretamente a este email.</p>
         </div>
       </div>`
@@ -386,7 +384,7 @@ app.post('/api/schedule', scheduleLimiter, async (req, res) => {
         </div>
         <div style="background: #f9f9f9; padding: 30px; border-radius: 0 0 8px 8px; border: 1px solid #e0e0e0;">
           <p>Thanks for reaching out to <strong>MAKE IT Product R&amp;D</strong>. Our team will review your request and get back to you within 1-2 business days to confirm the meeting details.</p>
-          <p><strong>Your topic:</strong> ${esc(topic)}</p>
+          <p><strong>Message:</strong> ${esc(msg)}</p>
           <p style="color: #666; font-size: 14px;">If you have urgent questions, feel free to reply to this email.</p>
         </div>
       </div>`;
@@ -400,7 +398,7 @@ app.post('/api/schedule', scheduleLimiter, async (req, res) => {
       from: `"MAKE IT Website" <${process.env.SMTP_USER}>`,
       to: companyEmail,
       replyTo: email,
-      subject: `Meeting Request from ${esc(name)}${company ? ` (${esc(company)})` : ''}`,
+      subject: `Meeting Request from ${esc(name)}`,
       html: htmlBody,
     });
 
